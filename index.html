@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encuesta de Satisfacción del Cliente - Transhicol</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Chart.js for analytics graph -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* --- ESTILOS RESPONSIVOS PARA LA CALIFICACIÓN DE ESTRELLAS --- */
+        .star-wrapper {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .star-wrapper:hover {
+            transform: scale(1.15);
+        }
+        .star-wrapper.is-selected {
+            transform: scale(1.25);
+        }
+        .star-wrapper.is-selected:hover {
+            transform: scale(1.25);
+        }
+        
+        /* Tamaño base para móviles */
+        .star-svg {
+            width: 32px; 
+            height: 32px;
+            transition: fill 0.2s ease-in-out, filter 0.2s ease-in-out;
+            filter: grayscale(80%) brightness(1.1);
+        }
+        .star-number {
+            font-size: 12px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: 700;
+            pointer-events: none;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        /* Tamaño para pantallas medianas y grandes (tablets y escritorios) */
+        @media (min-width: 768px) {
+            .star-svg {
+                width: 50px; 
+                height: 50px;
+            }
+            .star-number {
+                font-size: 18px; 
+            }
+        }
+
+        .star-wrapper.selected .star-svg,
+        .star-wrapper.hovered .star-svg {
+            filter: grayscale(0%) brightness(1);
+        }
+
+        .star-color-1 { fill: #f07167; } 
+        .star-color-2 { fill: #f07167; } 
+        .star-color-3 { fill: #ff9900; } 
+        .star-color-4 { fill: #ffcc00; } 
+        .star-color-5 { fill: #ffdd00; } 
+        .star-color-6 { fill: #99cc33; } 
+        .star-color-7 { fill: #00cc66; } 
+        .star-color-8 { fill: #00cc99; } 
+        .star-color-9 { fill: #00cccc; } 
+        .star-color-10 { fill: #3399ff; }
+
+        /* --- ESTILOS PARA EL DASHBOARD --- */
+        .kpi-card {
+            background-color: #ffffff;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            border: 1px solid #e5e7eb;
+        }
+        .gauge-container {
+            position: relative;
+            width: 100%;
+            height: 150px;
+        }
+        .gauge-text {
+            position: absolute;
+            top: 60%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <!-- Contenedor principal con padding responsivo -->
+    <div id="survey-container" class="w-full max-w-4xl bg-white rounded-2xl shadow-2xl p-4 sm:p-6 md:p-8 transition-all duration-500 border border-gray-200">
+        
+        <!-- Encabezado -->
+        <div class="text-center mb-6">
+            <img src="https://i.postimg.cc/VNSN6KgD/LOGO-OK.png" alt="Logo de Transhicol" class="mx-auto mb-4 rounded-lg h-24 md:h-28" id="company-logo" crossorigin="anonymous">
+            <h1 class="text-2xl md:text-3xl font-bold text-blue-800">Encuesta de Satisfacción del Cliente</h1>
+            <p class="text-gray-600 mt-2">"Su opinión es muy importante para nosotros."</p>
+        </div>
+
+        <!-- Barra de Progreso -->
+        <div id="progress-container" class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+            <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <!-- Pantalla de Información Inicial del Usuario -->
+        <div id="user-info-screen">
+            <h2 class="text-xl font-semibold mb-4 text-center text-gray-700">Información del Cliente</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="client-name" class="block mb-2 text-sm font-medium text-gray-700">Nombre Completo*</label>
+                    <input type="text" id="client-name" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="Ej: Juan Pérez" required>
+                </div>
+                <div>
+                    <label for="client-position" class="block mb-2 text-sm font-medium text-gray-700">Cargo*</label>
+                    <input type="text" id="client-position" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="Ej: Gerente de Operaciones" required>
+                </div>
+                <div>
+                    <label for="client-company" class="block mb-2 text-sm font-medium text-gray-700">Empresa en la que labora*</label>
+                    <input type="text" id="client-company" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="Ej: Ecopetrol" required>
+                </div>
+                <div>
+                    <label for="survey-date" class="block mb-2 text-sm font-medium text-gray-700">Fecha de la Encuesta*</label>
+                    <input type="date" id="survey-date" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" required>
+                </div>
+            </div>
+            <button id="start-survey-btn" class="w-full mt-8 bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-3 text-white text-center transition-colors duration-300">Comenzar Encuesta</button>
+        </div>
+        
+        <!-- Pantalla de Preguntas (oculta por defecto) -->
+        <div id="question-screen" class="hidden">
+            <div id="question-container" class="text-center">
+                <p class="text-gray-500 mb-2">Pregunta <span id="question-number">1</span> de 10</p>
+                <h2 id="question-text" class="text-xl md:text-2xl font-semibold mb-6 min-h-[80px] text-gray-800"></h2>
+                
+                <div class="flex justify-between items-center px-2 sm:px-4 mb-2">
+                    <span class="text-xs sm:text-sm text-gray-600 font-medium">Nada Satisfecho</span>
+                    <span class="text-xs sm:text-sm text-gray-600 font-medium">Muy Satisfecho</span>
+                </div>
+                <!-- Contenedor de estrellas con espaciado responsivo -->
+                <div id="star-container" class="flex flex-wrap justify-center items-center gap-1 md:gap-2"></div>
+                <p id="rating-value" class="mt-4 text-lg font-bold text-blue-600 h-6"></p>
+            </div>
+            <div id="navigation-buttons" class="flex items-center justify-center mt-8 space-x-4">
+                <button id="back-btn" class="w-1/2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-lg text-sm px-5 py-3 text-center transition-colors duration-300">Anterior</button>
+                <button id="next-btn" class="w-1/2 bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-3 text-white text-center transition-colors duration-300">Siguiente</button>
+            </div>
+        </div>
+
+        <!-- Pantalla de Dashboard de Resultados (oculta por defecto) -->
+        <div id="results-screen" class="hidden">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl font-bold text-blue-800">Dashboard de Resultados</h2>
+                <p class="text-gray-600">¡Gracias por su valiosa opinión!</p>
+                <div class="mt-4 pt-4 border-t">
+                    <h3 class="text-xl font-bold text-blue-800">Empresa</h3>
+                    <p id="dashboard-client-company" class="text-2xl text-gray-700 font-semibold mt-1"></p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="kpi-card"><h3 class="font-semibold text-lg mb-2 text-gray-700">Desempeño por Área</h3><div class="h-80"><canvas id="results-bar-chart"></canvas></div></div>
+                    <div class="kpi-card"><label for="feedback" class="font-semibold text-lg mb-2 text-gray-700">Comentarios Adicionales</label><textarea id="feedback" rows="4" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5" placeholder="Sus comentarios nos ayudan a mejorar..."></textarea></div>
+                </div>
+                <div class="space-y-6">
+                    <div class="kpi-card text-center"><h3 class="font-semibold text-lg text-gray-700">Puntuación Total</h3><div class="gauge-container"><canvas id="score-gauge-chart"></canvas><div id="final-score" class="gauge-text text-blue-800"></div></div></div>
+                    <div class="kpi-card"><h3 class="font-semibold text-lg text-gray-700 mb-2">Indicadores Clave</h3><div class="space-y-4"><div class="flex items-center"><i class="fas fa-chart-line text-2xl text-blue-500 mr-4"></i><div><div class="font-bold text-2xl" id="average-score"></div><div class="text-sm text-gray-500">Puntuación Promedio</div></div></div><div class="flex items-center"><i class="fas fa-arrow-down-wide-short text-2xl text-red-500 mr-4"></i><div><div class="font-bold text-2xl" id="lowest-score"></div><div class="text-sm text-gray-500">Área con Menor Puntaje</div></div></div></div></div>
+                    <button id="send-email-btn" class="w-full bg-green-600 hover:bg-green-700 focus:ring-4 focus:outline-none focus:ring-green-300 font-medium rounded-lg text-sm px-5 py-3 text-white text-center transition-colors duration-300"><i class="fas fa-paper-plane mr-2"></i>Finalizar y Enviar Resultados</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para notificaciones -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-11/12 max-w-sm text-center">
+            <p id="modal-text" class="text-lg mb-4 text-gray-700"></p>
+            <button id="modal-close-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Entendido</button>
+        </div>
+    </div>
+
+
+    <script type="module">
+        // Importaciones de Firebase
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, doc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // --- CONFIGURACIÓN DE FIREBASE ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyDDQPqY_IBbb6OFScrINAIGsryvvSffScQ",
+            authDomain: "encuesta-de-satisfaccion-new.firebaseapp.com",
+            projectId: "encuesta-de-satisfaccion-new",
+            storageBucket: "encuesta-de-satisfaccion-new.appspot.com",
+            messagingSenderId: "600339871577",
+            appId: "1:600339871577:web:a0bb8e609a513b4eaffe48",
+            measurementId: "G-1QWP139YLM"
+        };
+
+        // Inicializar Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        let userId = null;
+
+        // Función para autenticar al usuario de forma anónima
+        async function authenticateUser() {
+            try {
+                await signInAnonymously(auth);
+                userId = auth.currentUser.uid;
+                console.log("Autenticación anónima exitosa. UserID:", userId);
+            } catch (error) {
+                console.error("Error de autenticación en Firebase:", error);
+                userId = `anon_${crypto.randomUUID()}`;
+                
+                const userInfoScreen = document.getElementById('user-info-screen');
+                if (error.code === 'auth/configuration-not-found') {
+                    userInfoScreen.innerHTML = `
+                        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg" role="alert">
+                            <h3 class="font-bold text-lg">Error de Configuración Crítico</h3>
+                            <p class="mt-2">La aplicación no puede conectar con la base de datos porque el inicio de sesión anónimo no está habilitado en su nuevo proyecto de Firebase.</p>
+                            <p class="mt-4 font-semibold">Por favor, siga estos 3 pasos para solucionarlo:</p>
+                            <ol class="list-decimal list-inside text-left mt-2 space-y-1">
+                                <li>Vaya a su <strong>Consola de Firebase</strong> y seleccione el proyecto <strong>encuesta-de-satisfaccion-new</strong>.</li>
+                                <li>En el menú, vaya a <strong>Authentication > Sign-in method</strong>.</li>
+                                <li>Busque <strong>"Anónimo"</strong> en la lista, actívelo y guarde los cambios.</li>
+                            </ol>
+                            <p class="mt-4">Después de habilitarlo, por favor, recargue esta página.</p>
+                        </div>
+                    `;
+                } else {
+                    showModal("No se pudo conectar al servicio de guardado.");
+                }
+            }
+        }
+        
+        authenticateUser();
+
+        // --- DATOS DE LA ENCUESTA ---
+        const questions = [
+            "Cumplimiento de tiempos operativos",
+            "Calidad del servicio prestado",
+            "Profesionalismo del personal",
+            "Exactitud y documentación",
+            "Aplicación de normas de seguridad",
+            "Manejo de aspectos ambientales",
+            "Efectividad de la comunicación",
+            "Calidad global del servicio",
+            '¿Cuál es la probabilidad de que continúe contratando los servicios de "TRANSHICOL" en el futuro?',
+            '¿Qué tan probable es que recomiende a "TRANSHICOL" a un colega o a otra empresa?'
+        ];
+
+        // --- ESTADO DE LA APLICACIÓN ---
+        let currentQuestionIndex = 0;
+        let ratings = new Array(questions.length).fill(0);
+        let userInfo = {};
+        let surveyDocId = null;
+
+        // --- ELEMENTOS DEL DOM ---
+        const starContainer = document.getElementById('star-container');
+        const progressBar = document.getElementById('progress-bar');
+        const progressContainer = document.getElementById('progress-container');
+        const userInfoScreen = document.getElementById('user-info-screen');
+        const questionScreen = document.getElementById('question-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const questionNumberEl = document.getElementById('question-number');
+        const questionTextEl = document.getElementById('question-text');
+        const ratingValueEl = document.getElementById('rating-value');
+        const nextBtn = document.getElementById('next-btn');
+        const backBtn = document.getElementById('back-btn'); 
+        const startSurveyBtn = document.getElementById('start-survey-btn');
+        const sendEmailBtn = document.getElementById('send-email-btn');
+        const modal = document.getElementById('modal');
+        const modalText = document.getElementById('modal-text');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        const surveyDateInput = document.getElementById('survey-date');
+
+        // --- LÓGICA DE LA ENCUESTA ---
+        function setMaxDate() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            surveyDateInput.max = `${yyyy}-${mm}-${dd}`;
+        }
+        setMaxDate();
+
+        function renderStars() {
+            starContainer.innerHTML = '';
+            const currentRating = ratings[currentQuestionIndex];
+            for (let i = 1; i <= 10; i++) {
+                const starWrapper = document.createElement('div');
+                starWrapper.classList.add('star-wrapper');
+                starWrapper.dataset.value = i;
+                if (i <= currentRating) { starWrapper.classList.add('selected'); }
+                if (i === currentRating) { starWrapper.classList.add('is-selected'); }
+                const starSVG = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                starSVG.setAttribute('class', `star-svg star-color-${i}`);
+                starSVG.setAttribute('viewBox', '0 0 24 24');
+                starSVG.innerHTML = `<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" stroke="#4b5563" stroke-width="1.2" stroke-linejoin="round"/>`;
+                const starNumber = document.createElement('span');
+                starNumber.classList.add('star-number');
+                starNumber.textContent = i;
+                if (i >= 4 && i <= 5) { starNumber.style.color = '#374151'; } else { starNumber.style.color = 'white'; }
+                starWrapper.appendChild(starSVG);
+                starWrapper.appendChild(starNumber);
+                starContainer.appendChild(starWrapper);
+            }
+            updateRatingValue(currentRating);
+        }
+        function updateRatingValue(rating) { ratingValueEl.textContent = rating > 0 ? `${rating} / 10 Puntos` : ''; }
+        starContainer.addEventListener('click', (e) => { const starWrapper = e.target.closest('.star-wrapper'); if (starWrapper) { ratings[currentQuestionIndex] = parseInt(starWrapper.dataset.value); renderStars(); } });
+        starContainer.addEventListener('mouseover', (e) => { const starWrapper = e.target.closest('.star-wrapper'); if (starWrapper) { const hoverValue = parseInt(starWrapper.dataset.value); starContainer.querySelectorAll('.star-wrapper').forEach((star, index) => { star.classList.toggle('hovered', index < hoverValue); }); } });
+        starContainer.addEventListener('mouseout', () => { starContainer.querySelectorAll('.star-wrapper').forEach(star => star.classList.remove('hovered')); });
+        function showModal(text) { modalText.textContent = text; modal.classList.remove('hidden'); }
+        modalCloseBtn.addEventListener('click', () => modal.classList.add('hidden'));
+        
+        startSurveyBtn.addEventListener('click', () => { 
+            const name = document.getElementById('client-name').value.trim(); 
+            const position = document.getElementById('client-position').value.trim(); 
+            const company = document.getElementById('client-company').value.trim(); 
+            const surveyDate = surveyDateInput.value;
+            
+            const missingFields = [];
+            if (!name) missingFields.push("Nombre Completo");
+            if (!position) missingFields.push("Cargo");
+            if (!company) missingFields.push("Empresa en la que labora");
+            if (!surveyDate) missingFields.push("Fecha de la Encuesta");
+
+            if (missingFields.length > 0) {
+                const errorMessage = `Por favor, complete los siguientes campos obligatorios: ${missingFields.join(', ')}.`;
+                showModal(errorMessage);
+                return;
+            }
+
+            userInfo = { name, position, company, surveyDate }; 
+            userInfoScreen.classList.add('hidden'); 
+            questionScreen.classList.remove('hidden'); 
+            renderQuestion(); 
+        });
+
+        function renderQuestion() { 
+            const question = questions[currentQuestionIndex]; 
+            questionNumberEl.textContent = currentQuestionIndex + 1; 
+            if (currentQuestionIndex >= 8) { 
+                questionTextEl.textContent = question; 
+            } else { 
+                questionTextEl.textContent = `¿Cómo califica nuestro desempeño en: ${question}?`; 
+            } 
+            
+            if (currentQuestionIndex > 0) {
+                backBtn.classList.remove('hidden');
+                nextBtn.classList.remove('w-full');
+                nextBtn.classList.add('w-1/2');
+            } else {
+                backBtn.classList.add('hidden');
+                nextBtn.classList.add('w-full');
+                nextBtn.classList.remove('w-1/2');
+            }
+            updateProgressBar(); 
+            renderStars(); 
+        }
+
+        nextBtn.addEventListener('click', () => { 
+            if (ratings[currentQuestionIndex] === 0) { 
+                showModal("Por favor, seleccione una calificación."); 
+                return; 
+            } 
+            if (currentQuestionIndex < questions.length - 1) { 
+                currentQuestionIndex++; 
+                renderQuestion(); 
+            } else { 
+                showResults(); 
+            } 
+        });
+
+        backBtn.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderQuestion();
+            }
+        });
+
+        function updateProgressBar() { const progress = ((currentQuestionIndex + 1) / questions.length) * 100; progressBar.style.width = `${progress}%`; }
+
+        // --- LÓGICA DEL DASHBOARD ---
+        async function showResults() {
+            questionScreen.classList.add('hidden');
+            progressContainer.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            const totalScore = ratings.reduce((sum, rating) => sum + rating, 0);
+            const averageScore = (totalScore / questions.length).toFixed(1);
+            const minScore = Math.min(...ratings);
+            const minScoreIndex = ratings.indexOf(minScore);
+            document.getElementById('final-score').textContent = `${totalScore}`;
+            document.getElementById('average-score').textContent = averageScore;
+            document.getElementById('lowest-score').textContent = `P${minScoreIndex + 1}: ${minScore}/10`;
+            
+            document.getElementById('dashboard-client-company').textContent = userInfo.company.toUpperCase();
+
+            renderScoreGauge(totalScore);
+            renderResultsBarChart();
+            await saveInitialSurveyData(totalScore);
+        }
+
+        async function saveInitialSurveyData(totalScore) {
+            if (!userId) { console.error("UserID no disponible."); return; }
+            const surveyData = { userId, userInfo, ratings, totalScore, feedback: "", createdAt: new Date().toISOString() };
+            try {
+                const docRef = await addDoc(collection(db, "surveys"), surveyData);
+                surveyDocId = docRef.id;
+                console.log("Encuesta guardada con ID: ", surveyDocId);
+            } catch (error) {
+                console.error("Error guardando la encuesta en Firestore: ", error);
+                if (error.code === 'permission-denied') { showModal("Error de Permisos: Su base de datos no permite guardar datos."); } else { showModal("Hubo un error al guardar sus respuestas."); }
+            }
+        }
+        
+        sendEmailBtn.addEventListener('click', async () => {
+            const originalButtonText = sendEmailBtn.innerHTML;
+            sendEmailBtn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i>Enviando...`;
+            sendEmailBtn.disabled = true;
+
+            try {
+                const feedbackText = document.getElementById('feedback').value.trim();
+                
+                if (surveyDocId && userId) {
+                    await setDoc(doc(db, "surveys", surveyDocId), { feedback: feedbackText }, { merge: true });
+                }
+
+                const email = "comercial@transhicol.com";
+                const subject = `Nueva Encuesta de Satisfacción - ${userInfo.company}`;
+                let body = `Se ha completado una nueva encuesta de satisfacción.\n\n`;
+                body += `--- DETALLES DEL CLIENTE ---\nNombre: ${userInfo.name}\nCargo: ${userInfo.position}\nEmpresa: ${userInfo.company}\nFecha de Encuesta: ${userInfo.surveyDate}\n\n`;
+                body += `--- RESULTADOS NUMÉRICOS ---\nPUNTUACIÓN TOTAL: ${ratings.reduce((a, b) => a + b, 0)} / 100\n`;
+                body += `PUNTUACIÓN PROMEDIO: ${(ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1)}\n\n`;
+                
+                if (feedbackText) {
+                    body += `--- COMENTARIOS ADICIONALES ---\n${feedbackText}\n\n`;
+                } else {
+                    body += `--- COMENTARIOS ADICIONALES ---\n(El cliente no dejó comentarios.)\n\n`;
+                }
+
+                body += `--- RESPUESTAS DETALLADAS ---\n`;
+                questions.forEach((q, i) => { body += `${q}: ${ratings[i]}/10\n`; });
+                body += `\nID de la Encuesta (Firestore): ${surveyDocId || 'N/A'}`;
+                
+                window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+                showModal("¡Gracias! Se abrirá su cliente de correo para enviar los resultados.");
+
+            } catch (error) {
+                console.error("Error en el proceso de envío:", error);
+                showModal("Ocurrió un error inesperado al preparar el reporte.");
+            } finally {
+                sendEmailBtn.innerHTML = originalButtonText;
+                sendEmailBtn.disabled = false;
+            }
+        });
+
+        // --- Gráficos del Dashboard ---
+        function renderScoreGauge(score) { const ctx = document.getElementById('score-gauge-chart').getContext('2d'); new Chart(ctx, { type: 'doughnut', data: { datasets: [{ data: [score, 100 - score], backgroundColor: ['#2563eb', '#e5e7eb'], borderColor: ['#ffffff'], borderWidth: 2, circumference: 180, rotation: 270, }] }, options: { responsive: true, maintainAspectRatio: false, aspectRatio: 2, cutout: '75%', plugins: { tooltip: { enabled: false } } } }); }
+        function renderResultsBarChart() { const ctx = document.getElementById('results-bar-chart').getContext('2d'); const chartLabels = questions.map((q, i) => `P${i + 1}`); const gradient = ctx.createLinearGradient(0, 0, 0, 400); gradient.addColorStop(0, 'rgba(59, 130, 246, 0.8)'); gradient.addColorStop(1, 'rgba(37, 99, 235, 0.8)'); new Chart(ctx, { type: 'bar', data: { labels: chartLabels, datasets: [{ label: 'Puntuación', data: ratings, backgroundColor: gradient, borderColor: '#1d4ed8', borderWidth: 1, borderRadius: 5, }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, max: 10, grid: { display: false } }, y: { grid: { display: false } } }, plugins: { legend: { display: false }, tooltip: { callbacks: { title: (tooltipItems) => { const index = tooltipItems[0].dataIndex; return questions[index]; }, label: (context) => `Calificación: ${context.raw} / 10` } } } } }); }
+    </script>
+</body>
+</html>
